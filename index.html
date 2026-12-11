@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Before / After Maker — 比較画像をかんたん作成</title>
+<meta name="description" content="Before・Afterの比較画像をブラウザだけでかんたんに作成。画像はどこにもアップロードされません。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c9ced8'/%3E%3Cpath d='M16 0h8a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-8z' fill='%232f62ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Helvetica が無い環境向けの代替フォント（Helvetica 系の字形） -->
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo" aria-hidden="true"></span>Before / After Maker</div>
+  <p class="tagline">
+    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3Zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6Z"/></svg>
+    画像はブラウザ内だけで処理され、どこにもアップロードされません
+  </p>
+</header>
+
+<main class="app">
+  <!-- ===== プレビュー ===== -->
+  <section class="stage" aria-label="プレビュー">
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="preview" aria-label="完成イメージのプレビュー"></canvas>
+      <div class="drop-overlay" id="dropOverlay" aria-hidden="true">
+        <div class="drop-half" data-side="before"><span>Before に追加</span></div>
+        <div class="drop-half" data-side="after"><span>After に追加</span></div>
+      </div>
+    </div>
+    <div class="stage-foot">
+      <span class="size-info" id="sizeInfo">1080 × 1080 px</span>
+      <span class="hint" id="hint">
+        <b>ドラッグ</b>で位置調整　<b>ホイール / ピンチ</b>で拡大　<b>ダブルクリック</b>で元に戻す
+      </span>
+    </div>
+  </section>
+
+  <!-- ===== 操作パネル ===== -->
+  <aside class="panel">
+    <!-- 1. 画像 -->
+    <section class="step">
+      <h2><span class="num">1</span>画像を追加</h2>
+      <div class="sides">
+        <div class="side" data-side="before">
+          <div class="side-head">
+            <span class="side-name">Before</span>
+            <span class="count" id="count-before">0枚</span>
+          </div>
+          <label class="dropzone" data-side="before" tabindex="0">
+            <input type="file" accept="image/*" multiple hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/></svg>
+            <span class="dz-main">画像を選ぶ</span>
+            <span class="dz-sub">またはドロップ</span>
+          </label>
+          <ul class="thumbs" data-side="before"></ul>
+        </div>
+        <div class="side" data-side="after">
+          <div class="side-head">
+            <span class="side-name">After</span>
+            <span class="count" id="count-after">0枚</span>
+          </div>
+          <label class="dropzone" data-side="after" tabindex="0">
+            <input type="file" accept="image/*" multiple hidden>
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2Z"/></svg>
+            <span class="dz-main">画像を選ぶ</span>
+            <span class="dz-sub">またはドロップ</span>
+          </label>
+          <ul class="thumbs" data-side="after"></ul>
+        </div>
+      </div>
+      <div class="row-actions">
+        <button type="button" class="btn-ghost" id="swapBtn">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 7h11l-3.5-3.5L16 2l6 6-6 6-1.5-1.5L18 9H7V7Zm10 10H6l3.5 3.5L8 22l-6-6 6-6 1.5 1.5L6 15h11v2Z"/></svg>
+          Before と After を入れ替え
+        </button>
+        <button type="button" class="btn-ghost danger" id="clearBtn">すべて削除</button>
+      </div>
+      <p class="note">複数枚入れると、それぞれの側で自動的に並びます。貼り付け（Ctrl / ⌘ + V）にも対応。</p>
+    </section>
+
+    <!-- 2. 比率 -->
+    <section class="step">
+      <h2><span class="num">2</span>縦横比を選ぶ</h2>
+      <div class="ratio-grid" id="ratioChips" role="radiogroup" aria-label="縦横比"></div>
+    </section>
+
+    <!-- 3. デザイン -->
+    <section class="step">
+      <h2><span class="num">3</span>見た目を整える</h2>
+
+      <div class="field">
+        <div class="field-label">画像の収め方</div>
+        <div class="seg" data-key="fit" role="radiogroup">
+          <button type="button" data-value="cover">枠いっぱい（切り抜き）</button>
+          <button type="button" data-value="contain">全体を表示</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">
+          ラベル
+          <label class="switch"><input type="checkbox" data-key="showLabels"><span></span>表示</label>
+        </div>
+        <div class="label-inputs">
+          <input type="text" data-key="beforeText" placeholder="Before" aria-label="Before側のラベル">
+          <span class="arrow-sep" aria-hidden="true">→</span>
+          <input type="text" data-key="afterText" placeholder="After" aria-label="After側のラベル">
+        </div>
+        <p class="note font-note" id="fontNote"></p>
+      </div>
+
+      <div class="field">
+        <div class="field-label">文字の太さ</div>
+        <div class="seg" data-key="fontWeight" role="radiogroup">
+          <button type="button" data-value="300">Light</button>
+          <button type="button" data-value="400">Regular</button>
+          <button type="button" data-value="700">Bold</button>
+        </div>
+      </div>
+
+      <div class="field slider">
+        <label for="fontSize">文字サイズ</label>
+        <input type="range" id="fontSize" data-key="fontSize" min="20" max="140" step="1">
+        <output data-for="fontSize"></output>
+      </div>
+      <div class="field slider">
+        <label for="letterSpacing">文字間隔</label>
+        <input type="range" id="letterSpacing" data-key="letterSpacing" min="-5" max="40" step="1">
+        <output data-for="letterSpacing"></output>
+      </div>
+
+      <div class="field">
+        <div class="field-label">文字色</div>
+        <div class="swatches" data-key="textColor">
+          <button type="button" data-value="#111111" style="--c:#111111" aria-label="黒"></button>
+          <button type="button" data-value="#ffffff" style="--c:#ffffff" aria-label="白"></button>
+          <button type="button" data-value="#6b7080" style="--c:#6b7080" aria-label="グレー"></button>
+          <button type="button" data-value="#2f62ff" style="--c:#2f62ff" aria-label="青"></button>
+          <button type="button" data-value="#e5484d" style="--c:#e5484d" aria-label="赤"></button>
+          <label class="swatch-custom" title="好きな色を選ぶ"><input type="color" data-key="textColor" aria-label="文字色を自由に選ぶ"></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-label">背景色</div>
+        <div class="swatches" data-key="bg">
+          <button type="button" data-value="#ffffff" style="--c:#ffffff" aria-label="白"></button>
+          <button type="button" data-value="#f2f2f0" style="--c:#f2f2f0" aria-label="ライトグレー"></button>
+          <button type="button" data-value="#f3ece2" style="--c:#f3ece2" aria-label="ベージュ"></button>
+          <button type="button" data-value="#1c1c1e" style="--c:#1c1c1e" aria-label="ダーク"></button>
+          <button type="button" data-value="#000000" style="--c:#000000" aria-label="黒"></button>
+          <button type="button" data-value="transparent" class="transparent" aria-label="透明（PNGのみ）" title="透明（PNGのみ）"></button>
+          <label class="swatch-custom" title="好きな色を選ぶ"><input type="color" data-key="bg" aria-label="背景色を自由に選ぶ"></label>
+        </div>
+      </div>
+
+      <div class="field slider">
+        <label for="padding">外側の余白</label>
+        <input type="range" id="padding" data-key="padding" min="0" max="150" step="1">
+        <output data-for="padding"></output>
+      </div>
+      <div class="field slider">
+        <label for="gap">画像の間隔</label>
+        <input type="range" id="gap" data-key="gap" min="0" max="100" step="1">
+        <output data-for="gap"></output>
+      </div>
+      <div class="field slider">
+        <label for="radius">角の丸み</label>
+        <input type="range" id="radius" data-key="radius" min="0" max="80" step="1">
+        <output data-for="radius"></output>
+      </div>
+
+      <div class="field inline">
+        <span>ラベルの間に矢印を入れる</span>
+        <label class="switch"><input type="checkbox" data-key="arrow"><span></span></label>
+      </div>
+
+      <button type="button" class="btn-ghost small" id="resetBtn">デザインを初期値に戻す</button>
+    </section>
+
+    <!-- 4. 書き出し -->
+    <section class="step">
+      <h2><span class="num">4</span>書き出す</h2>
+      <div class="field">
+        <div class="field-label">サイズ</div>
+        <div class="seg" data-key="size" role="radiogroup">
+          <button type="button" data-value="1080">標準 <small>短辺1080px</small></button>
+          <button type="button" data-value="2160">高画質 <small>短辺2160px</small></button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label">形式</div>
+        <div class="seg" data-key="format" role="radiogroup">
+          <button type="button" data-value="png">PNG <small>高品質</small></button>
+          <button type="button" data-value="jpeg">JPG <small>軽量</small></button>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="downloadBtn">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M11 4h2v9.2l3.6-3.6L18 11l-6 6-6-6 1.4-1.4 3.6 3.6V4ZM5 19h14v2H5v-2Z"/></svg>
+        <span>画像をダウンロード</span>
+      </button>
+      <button type="button" class="btn-secondary" id="shareBtn" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.8-3.4a3 3 0 0 0 0-1.6l6.8-3.4A3 3 0 1 0 15 7c0 .3 0 .5.1.8L8.3 11.2a3 3 0 1 0 0 3.6l6.8 3.4A3 3 0 1 0 18 16Z"/></svg>
+        共有 / 写真に保存
+      </button>
+      <p class="note" id="exportNote"></p>
+    </section>
+
+    <footer class="foot">Before / After Maker</footer>
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
