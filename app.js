@@ -27,6 +27,7 @@
     fontWeight: 700,
     fontSize: 56,
     letterSpacing: 0,
+    labelSpace: 36,
     textColor: '#111111',
     bg: '#ffffff',
     padding: 40,
@@ -37,7 +38,7 @@
     size: 1080,
     format: 'png',
   };
-  const DESIGN_KEYS = ['fit', 'showLabels', 'fontWeight', 'fontSize', 'letterSpacing', 'textColor', 'bg', 'padding', 'gap', 'linkGap', 'radius', 'arrow'];
+  const DESIGN_KEYS = ['fit', 'showLabels', 'fontWeight', 'fontSize', 'letterSpacing', 'labelSpace', 'textColor', 'bg', 'padding', 'gap', 'linkGap', 'radius', 'arrow'];
   const STORE_KEY = 'before-after-maker:settings:v1';
   const MAX_ZOOM = 6;
 
@@ -157,8 +158,9 @@
     const gap = (S.linkGap ? S.padding : S.gap) * u;
     const fs = S.fontSize * u;
     const showLabels = S.showLabels && (S.beforeText.trim() !== '' || S.afterText.trim() !== '');
-    const labelH = showLabels ? fs * 2.1 : 0;
-    const area = { x: pad, y: pad, w: Math.max(1, W - pad * 2), h: Math.max(1, H - pad * 2 - labelH) };
+    // 下部の帯：文字の高さ（大文字の高さ≒0.72em）＋上下に同じ余白。ラベルなしなら外側の余白だけ
+    const labelH = showLabels ? fs * 0.72 + S.labelSpace * u * 2 : pad;
+    const area = { x: pad, y: pad, w: Math.max(1, W - pad * 2), h: Math.max(1, H - pad - labelH) };
     const colW = Math.max(1, (area.w - gap) / 2);
     const cols = {
       before: { x: area.x, y: area.y, w: colW, h: area.h },
