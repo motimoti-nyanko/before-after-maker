@@ -31,12 +31,13 @@
     bg: '#ffffff',
     padding: 40,
     gap: 16,
+    linkGap: true,
     radius: 0,
     arrow: false,
     size: 1080,
     format: 'png',
   };
-  const DESIGN_KEYS = ['fit', 'showLabels', 'fontWeight', 'fontSize', 'letterSpacing', 'textColor', 'bg', 'padding', 'gap', 'radius', 'arrow'];
+  const DESIGN_KEYS = ['fit', 'showLabels', 'fontWeight', 'fontSize', 'letterSpacing', 'textColor', 'bg', 'padding', 'gap', 'linkGap', 'radius', 'arrow'];
   const STORE_KEY = 'before-after-maker:settings:v1';
   const MAX_ZOOM = 6;
 
@@ -152,7 +153,8 @@
   function computeLayout(W, H) {
     const u = Math.min(W, H) / 1000;
     const pad = S.padding * u;
-    const gap = S.gap * u;
+    // 「外側の余白と揃える」がオンなら、画像の間隔＝外側の余白
+    const gap = (S.linkGap ? S.padding : S.gap) * u;
     const fs = S.fontSize * u;
     const showLabels = S.showLabels && (S.beforeText.trim() !== '' || S.afterText.trim() !== '');
     const labelH = showLabels ? fs * 2.1 : 0;
@@ -169,7 +171,7 @@
       const aspect = list.reduce((a, it) => a + it.w / it.h, 0) / list.length;
       gridRects(list.length, cols[side], gap, aspect).forEach((rect, i) => cells.push({ side, item: list[i], rect }));
     }
-    return { u, pad, gap, fs, labelH, showLabels, cols, cells, area, labelY: area.y + area.h + labelH / 2 };
+    return { u, pad, gap, fs, labelH, showLabels, cols, cells, area, labelY: (area.y + area.h + H) / 2 }; // ラベルは画像の下端〜全体の下端のちょうど中央
   }
 
   // n 枚を枠内に並べる。画像の平均的な形に近いセルになる行列数を選ぶ
@@ -723,6 +725,14 @@
       if (out) out.textContent = inp.dataset.key === 'letterSpacing' ? `${S.letterSpacing}` : String(S[inp.dataset.key]);
     });
     $$('input[type=checkbox][data-key]').forEach((inp) => { inp.checked = !!S[inp.dataset.key]; });
+    const gapInput = $('#gap');
+    gapInput.disabled = S.linkGap;
+    gapInput.closest('.field').classList.toggle('is-disabled', S.linkGap);
+    if (S.linkGap) {
+      gapInput.value = Math.min(S.padding, Number(gapInput.max));
+      sliderFill(gapInput);
+      $('output[data-for="gap"]').textContent = String(S.padding);
+    }
     $$('input[type=text][data-key]').forEach((inp) => {
       if (document.activeElement !== inp) inp.value = S[inp.dataset.key];
       inp.disabled = !S.showLabels;
